@@ -3,28 +3,8 @@ import { AuthProvider } from './context/AuthContext';
 import AuthFlow from './pages/auth/AuthFlow';
 import ProfileSetupPage from './pages/auth/ProfileSetupPage';
 import ProtectedRoute from './components/auth/ProtectedRoute';
-
-// Placeholder for Dashboard (Phase 3)
-function Dashboard() {
-  return (
-    <div className="auth-page" style={{ flexDirection: 'column', gap: '20px' }}>
-      <h1>🎯 Topics Dashboard</h1>
-      <p style={{ color: 'var(--text-secondary)' }}>Coming soon in Phase 3...</p>
-      
-      {/* Temporary logout for testing */}
-      <button 
-        className="btn btn-ghost" 
-        style={{ maxWidth: '200px' }}
-        onClick={() => {
-          localStorage.removeItem('token');
-          window.location.href = '/auth';
-        }}
-      >
-        Sign Out
-      </button>
-    </div>
-  );
-}
+import DashboardPage from './pages/dashboard/DashboardPage';
+import QuizPage from './pages/quiz/QuizPage';
 
 function App() {
   return (
@@ -41,7 +21,8 @@ function App() {
 
           {/* Protected - requires login AND completed profile */}
           <Route element={<ProtectedRoute requireProfile={true} />}>
-            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/quiz/:topicId" element={<QuizPage />} />
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
           </Route>
 

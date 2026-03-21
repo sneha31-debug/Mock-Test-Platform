@@ -56,25 +56,32 @@ exports.sendOTP = async (req, res) => {
 exports.verifyOTP = async (req, res) => {
   try {
     const { phone, otp } = req.body;
+    console.log(`[verifyOTP] Attempting to verify: Phone=${phone}, SuppliedOTP=${otp}`);
 
     if (!phone || !otp) {
+      console.log(`[verifyOTP] Missing phone or otp`);
       return res.status(400).json({ success: false, message: 'Phone and OTP are required.' });
     }
 
     const otpRecord = await OTP.findOne({ phone, verified: false });
 
     if (!otpRecord) {
+      console.log(`[verifyOTP] No OTP record found for phone ${phone}`);
       return res.status(400).json({ success: false, message: 'No OTP found. Please request a new one.' });
     }
 
     if (new Date() > otpRecord.expiresAt) {
+      console.log(`[verifyOTP] OTP expired for phone ${phone}`);
       await OTP.deleteMany({ phone });
       return res.status(400).json({ success: false, message: 'OTP has expired. Please request a new one.' });
     }
 
     if (otpRecord.otp !== otp) {
-      return res.status(400).json({ success: false, message: 'Invalid OTP. Please try again.' });
+      console.log(`[verifyOTP] OTP EXPIRED OR MISMATCH! DB_OTP=${otpRecord.otp}, Supplied=${otp}`);
+      return res.status(400).json({ success: false, message: `Invalid OTP. Please try again. (Hint: expected ${otpRecord.otp})` });
     }
+
+    console.log(`[verifyOTP] OTP matched successfully!`);
 
     // Mark OTP as used
     otpRecord.verified = true;

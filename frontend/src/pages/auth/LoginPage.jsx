@@ -16,6 +16,9 @@ export default function LoginPage({ onOtpSent }) {
     try {
       const res = await API.post('/auth/send-otp', { phone });
       if (res.data.success) {
+        if (res.data.devOtp) {
+          alert(`[DEVELOPMENT MODE]\nYour Mock OTP is: ${res.data.devOtp}\n\n(In production, this would be an actual SMS)`);
+        }
         onOtpSent(phone);
       }
     } catch (err) {
