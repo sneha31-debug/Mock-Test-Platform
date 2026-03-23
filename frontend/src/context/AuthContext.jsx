@@ -32,8 +32,17 @@ export const AuthProvider = ({ children }) => {
 
   const updateUser = (updatedUser) => setUser(updatedUser);
 
+  const refreshUser = async () => {
+    try {
+      const res = await API.get('/auth/me');
+      setUser(res.data.user);
+    } catch (err) {
+      console.error('Failed to refresh user', err);
+    }
+  };
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, loading, login, logout, updateUser, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

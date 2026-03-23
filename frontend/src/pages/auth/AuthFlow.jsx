@@ -10,8 +10,9 @@ export default function AuthFlow() {
   const [step, setStep] = useState('LOGIN'); // LOGIN | OTP
   const [phone, setPhone] = useState('');
 
-  // If user is already authenticated and has completed profile, redirect
+  // If user is already authenticated, redirect based on role
   if (user) {
+    if (user.role === 'admin') return <Navigate to="/admin/dashboard" replace />;
     if (user.isProfileComplete) return <Navigate to="/dashboard" replace />;
     return <Navigate to="/setup-profile" replace />;
   }

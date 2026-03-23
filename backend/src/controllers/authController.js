@@ -104,6 +104,7 @@ exports.verifyOTP = async (req, res) => {
         phone: user.phone,
         name: user.name,
         isProfileComplete: user.isProfileComplete,
+        role: user.role,
       },
     });
   } catch (error) {
@@ -139,6 +140,7 @@ exports.completeProfile = async (req, res) => {
         phone: user.phone,
         name: user.name,
         isProfileComplete: user.isProfileComplete,
+        role: user.role,
       },
     });
   } catch (error) {

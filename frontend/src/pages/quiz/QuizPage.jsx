@@ -11,9 +11,7 @@ export default function QuizPage() {
   const [error, setError] = useState(null);
   
   const [currentIdx, setCurrentIdx] = useState(0);
-  const [selectedOption, setSelectedOption] = useState(null);
-  const [showExplanation, setShowExplanation] = useState(false);
-  const [score, setScore] = useState(0);
+  const [userAnswers, setUserAnswers] = useState([]);
   
   const [timeLeft, setTimeLeft] = useState(15 * 60); // 15 mins
 
@@ -33,6 +31,7 @@ export default function QuizPage() {
         const res = await API.get(`/quiz/generate/${topicId}`);
         if (res.data.success) {
           setQuestions(res.data.questions);
+          setUserAnswers(new Array(res.data.questions.length).fill(null));
         }
       } catch (err) {
         if (err.response?.data?.isMissingKey) {
@@ -48,32 +47,39 @@ export default function QuizPage() {
   }, [topicId]);
 
   const handleOptionClick = (idx) => {
-    if (showExplanation) return; // Prevent changing answer after checking
-    setSelectedOption(idx);
+    setUserAnswers(prev => {
+      const newAnswers = [...prev];
+      newAnswers[currentIdx] = idx;
+      return newAnswers;
+    });
   };
 
-  const handleCheckAnswer = () => {
-    if (selectedOption === null) return;
-    setShowExplanation(true);
-    
-    if (selectedOption === questions[currentIdx].correctIndex) {
-      setScore(s => s + 1);
-    }
+  const handlePrevious = () => {
+    if (currentIdx > 0) setCurrentIdx(i => i - 1);
   };
 
   const handleNext = () => {
-    if (currentIdx < questions.length - 1) {
-      setCurrentIdx(i => i + 1);
-      setSelectedOption(null);
-      setShowExplanation(false);
-    } else {
-      handleFinishQuiz();
-    }
+    if (currentIdx < questions.length - 1) setCurrentIdx(i => i + 1);
   };
 
   const handleFinishQuiz = () => {
-    // Navigate to results (Phase 6)
-    navigate(`/results/${topicId}`, { state: { score, total: questions.length, timeLeft } });
+    // Calculate final score here before navigating
+    let finalScore = 0;
+    questions.forEach((q, idx) => {
+      if (userAnswers[idx] === q.correctIndex) {
+        finalScore++;
+      }
+    });
+
+    navigate(`/results/${topicId}`, { 
+      state: { 
+        score: finalScore, 
+        total: questions.length, 
+        timeLeft,
+        questions,
+        userAnswers
+      } 
+    });
   };
 
   if (loading) {
@@ -82,7 +88,7 @@ export default function QuizPage() {
         <div className="ai-loader">
           <div className="spinner" style={{ width: '48px', height: '48px', borderWidth: '3px', borderTopColor: 'var(--primary)' }} />
           <h3>AI is crafting your quiz...</h3>
-          <p>Generating 10 unique questions just for you. Please wait.</p>
+          <p>Generating completely new, unique questions just for you.</p>
         </div>
       </div>
     );
@@ -94,9 +100,14 @@ export default function QuizPage() {
         <div className="error-card">
           <h2>Oops!</h2>
           <p>{error}</p>
-          <button className="btn btn-primary" onClick={() => navigate('/dashboard')} style={{ marginTop: '20px' }}>
-            Back to Topics
-          </button>
+          <div style={{ display: 'flex', gap: '16px', justifyContent: 'center', marginTop: '24px' }}>
+            <button className="btn btn-outline" onClick={() => navigate('/dashboard')}>
+              Back to Topics
+            </button>
+            <button className="btn btn-primary" onClick={() => window.location.reload()}>
+              Retry Generation
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -105,6 +116,7 @@ export default function QuizPage() {
   const q = questions[currentIdx];
   const mins = Math.floor(timeLeft / 60).toString().padStart(2, '0');
   const secs = (timeLeft % 60).toString().padStart(2, '0');
+  const activeAnswer = userAnswers[currentIdx];
 
   return (
     <div className="quiz-layout">
@@ -125,54 +137,44 @@ export default function QuizPage() {
           <h2 className="question-text">{q.question}</h2>
 
           <div className="options-grid">
-            {q.options.map((opt, idx) => {
-              let btnClass = "option-btn";
-              if (showExplanation) {
-                if (idx === q.correctIndex) btnClass += " correct";
-                else if (idx === selectedOption) btnClass += " wrong";
-              } else if (idx === selectedOption) {
-                btnClass += " selected";
-              }
-
-              return (
-                <button 
-                  key={idx} 
-                  className={btnClass} 
-                  onClick={() => handleOptionClick(idx)}
-                  disabled={showExplanation}
-                >
-                  <span className="option-marker">{String.fromCharCode(65 + idx)}</span>
-                  {opt}
-                </button>
-              );
-            })}
+            {q.options.map((opt, idx) => (
+              <button 
+                key={idx} 
+                className={`option-btn ${activeAnswer === idx ? 'selected' : ''}`} 
+                onClick={() => handleOptionClick(idx)}
+              >
+                <span className="option-marker">{String.fromCharCode(65 + idx)}</span>
+                {opt}
+              </button>
+            ))}
           </div>
-
-          {showExplanation && (
-            <div className={`explanation-box ${selectedOption === q.correctIndex ? 'is-correct' : 'is-wrong'}`}>
-              <h4>{selectedOption === q.correctIndex ? '✅ Correct!' : '❌ Incorrect!'}</h4>
-              <p>{q.explanation}</p>
-            </div>
-          )}
         </div>
       </main>
 
-      <footer className="quiz-footer">
-        <button className="btn btn-ghost" onClick={() => navigate('/dashboard')}>Exit Quiz</button>
+      <footer className="quiz-footer" style={{ gap: '16px', flexWrap: 'wrap' }}>
+        <button className="btn btn-ghost" onClick={() => navigate('/dashboard')} style={{ marginRight: 'auto' }}>Exit Quiz</button>
         
-        {!showExplanation ? (
+        <div style={{ display: 'flex', gap: '12px' }}>
           <button 
-            className="btn btn-primary" 
-            onClick={handleCheckAnswer} 
-            disabled={selectedOption === null}
+            className="btn btn-outline" 
+            onClick={handlePrevious} 
+            disabled={currentIdx === 0}
           >
-            Check Answer
+            ← Previous
           </button>
-        ) : (
-          <button className="btn btn-primary" onClick={handleNext}>
-            {currentIdx === questions.length - 1 ? 'Finish Quiz' : 'Next Question →'}
+          
+          <button 
+            className="btn btn-outline" 
+            onClick={handleNext} 
+            disabled={currentIdx === questions.length - 1}
+          >
+            Next →
           </button>
-        )}
+        </div>
+
+        <button className="btn btn-primary" onClick={handleFinishQuiz} style={{ marginLeft: 'auto' }}>
+          Submit Quiz
+        </button>
       </footer>
     </div>
   );

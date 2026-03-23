@@ -16,6 +16,11 @@ const userSchema = new mongoose.Schema({
     type: Boolean,
     default: false,
   },
+  role: {
+    type: String,
+    enum: ['student', 'admin'],
+    default: 'student',
+  },
   quizHistory: [
     {
       topic: String,
@@ -23,7 +28,9 @@ const userSchema = new mongoose.Schema({
       totalQuestions: Number,
       accuracy: Number,
       timeTaken: Number, // in seconds
-      answeredAt: { type: Date, default: Date.now },
+      questions: Array,
+      userAnswers: Array,
+      attemptedAt: { type: Date, default: Date.now },
     },
   ],
   createdAt: {

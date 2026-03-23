@@ -16,6 +16,11 @@ export default function ProtectedRoute({ requireProfile = true }) {
     return <Navigate to="/auth" replace />;
   }
 
+  // Admin users should always be on the admin panel, not the student dashboard
+  if (user.role === 'admin') {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+
   if (requireProfile && !user.isProfileComplete) {
     return <Navigate to="/setup-profile" replace />;
   }

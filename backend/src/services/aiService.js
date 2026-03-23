@@ -8,7 +8,7 @@ exports.generateQuizQuestions = async (topicName) => {
 
   try {
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
+    const model = genAI.getGenerativeModel({ model: "gemini-flash-latest" });
 
     const prompt = `You are an expert exam setter. Generate exactly 10 unique multiple-choice questions for the topic: "${topicName}".
 Return ONLY a valid JSON array of objects. Do not include markdown formatting like \`\`\`json or any conversational text.
@@ -23,7 +23,7 @@ Each object MUST strictly follow this exact format:
     const result = await model.generateContent(prompt);
     const response = await result.response;
     const text = response.text();
-    
+
     // Clean up potential markdown formatting included by LLM
     let cleanJson = text.trim();
     if (cleanJson.startsWith('```json')) {
@@ -33,7 +33,7 @@ Each object MUST strictly follow this exact format:
     }
 
     const questions = JSON.parse(cleanJson);
-    
+
     // Validate schema
     if (!Array.isArray(questions) || questions.length < 5) {
       throw new Error("Invalid output from LLM");
@@ -43,6 +43,11 @@ Each object MUST strictly follow this exact format:
   } catch (error) {
     console.error("Gemini API Error:", error);
     if (error.message === 'GEMINI_API_KEY_MISSING') throw error;
-    throw new Error("Failed to generate generic questions. Please try again.");
+
+    if (error.message.includes('429') || error.message.includes('Quota exceeded')) {
+      throw new Error("Gemini AI is cooling down (Free API Rate Limit). Please wait 60 seconds and click Retry!");
+    }
+
+    throw new Error(error.message || "Failed to generate questions. Please try again.");
   }
 };

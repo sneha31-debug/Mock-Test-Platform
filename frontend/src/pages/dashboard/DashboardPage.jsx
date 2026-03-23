@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import API from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import TopicCard from '../../components/dashboard/TopicCard';
 
 export default function DashboardPage() {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [topics, setTopics] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -35,6 +37,9 @@ export default function DashboardPage() {
         
         <div className="header-user">
           <span className="welcome-text">Hey, <strong>{user?.name}</strong>!</span>
+          <button className="btn btn-outline" style={{ padding: '6px 12px', fontSize: '12px' }} onClick={() => navigate('/profile')}>
+            👤 My Profile
+          </button>
           <button className="btn-logout" onClick={logout}>Sign Out</button>
         </div>
       </header>
